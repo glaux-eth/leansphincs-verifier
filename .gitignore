@@ -1,0 +1,5 @@
+out/
+out-osaka/
+cache/
+.DS_Store
+__pycache__/

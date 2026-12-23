@@ -1,0 +1,15 @@
+leansphincs-verifier
+Copyright (c) 2026 Samuele Martinalli
+
+This software is distributed under the MIT License. See the LICENSE file.
+
+Credits
+
+The verifier implements the leanSPHINCS-160 signature scheme as defined in the
+leanSPHINCS / leanSig specification work. The reference used here is
+evm/sphincs.py in ethereum/lean-sphincs at commit b8baf1b:
+https://github.com/ethereum/lean-sphincs
+
+Credit for the scheme, its parameters and its specification belongs to the
+leanSPHINCS and leanSig authors. This is an independent implementation. It is
+not endorsed by those projects.

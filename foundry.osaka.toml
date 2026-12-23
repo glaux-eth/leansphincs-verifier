@@ -1,0 +1,24 @@
+[profile.default]
+src = "src"
+test = "test"
+libs = []
+solc = "0.8.28"
+via_ir = false
+optimizer = true
+optimizer_runs = 10000
+bytecode_hash = "none"
+cbor_metadata = false
+evm_version = "osaka"
+out = "out-osaka"
+cache_path = "cache/osaka"
+fs_permissions = [
+    { access = "read", path = "./test/fixtures" },
+]
+
+[profile.default.fuzz]
+runs = 256
+seed = "0xc0ffee"
+
+# The verifier keeps its compact hand layout, so that its source stays byte-for-byte fixed.
+[fmt]
+ignore = ["src/LeanSphincs160Verifier.sol"]

@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public upstream known-answer vector"
+paths = ['^test/fixtures/upstream_leansphincs_kat\.json$']
