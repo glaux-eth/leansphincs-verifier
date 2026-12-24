@@ -92,7 +92,7 @@ tag, does not verify. The contract has no entry point for other messages.
 
 ## Quorum companions
 
-These integrations live in [`glaux-eth/pq-stark-prover` at `35ee0d9`][prover-snapshot]. Each uses its own roster
+These integrations live in [`glaux-eth/pq-stark-prover` at `v0.9.0`][prover-snapshot]. Each uses its own roster
 commitment and policy format.
 
 - [**Direct ERC-8569 verification**][direct-quorum] ([#57][pr-57]). `DirectLeanSphincsQuorumErc8569Verifier` calls
@@ -128,14 +128,14 @@ transaction and excludes deployment and application dispatch.
 | `LeanSphincsL2Verifier` | 13,756 B |
 | `LeanSphincsStarkErc8569Adapter` | 1,204 B |
 
-[prover-snapshot]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/README.md#multi-backend-pq-signatures--quorum-bridges
-[direct-quorum]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/DirectLeanSphincsQuorumErc8569Verifier.sol
-[direct-parity]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/direct-leansphincs/DirectLeanSphincsQuorum.t.sol#L322-L363
-[quorum-bridge]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/docs/leansphincs-stark-quorum.md
-[l2-doc]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/docs/leansphincs-stark-l2.md
-[l2-measurements]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/docs/leansphincs-stark-l2.md#prague-and-osaka
-[l2-verifier]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/leansphincs-stark-l2/LeanSphincsL2Verifier.sol
-[l2-adapter]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/leansphincs-stark-l2/LeanSphincsStarkErc8569Adapter.sol
+[prover-snapshot]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/README.md#multi-backend-pq-signatures--quorum-bridges
+[direct-quorum]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/examples/DirectLeanSphincsQuorumErc8569Verifier.sol
+[direct-parity]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/examples/direct-leansphincs/DirectLeanSphincsQuorum.t.sol#L322-L363
+[quorum-bridge]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/docs/leansphincs-stark-quorum.md
+[l2-doc]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/docs/leansphincs-stark-l2.md
+[l2-measurements]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/docs/leansphincs-stark-l2.md#prague-and-osaka
+[l2-verifier]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/examples/leansphincs-stark-l2/LeanSphincsL2Verifier.sol
+[l2-adapter]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/examples/leansphincs-stark-l2/LeanSphincsStarkErc8569Adapter.sol
 [pr-57]: https://github.com/glaux-eth/pq-stark-prover/pull/57
 [pr-62]: https://github.com/glaux-eth/pq-stark-prover/pull/62
 [pr-87]: https://github.com/glaux-eth/pq-stark-prover/pull/87
