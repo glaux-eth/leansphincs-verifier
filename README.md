@@ -90,6 +90,56 @@ tag, does not verify. The contract has no entry point for other messages.
 - Do not use a signature or its calldata as a unique identifier. A signer can produce several valid signatures for one
   digest, and nonzero ABI padding is accepted.
 
+## Quorum companions
+
+These integrations live in [`glaux-eth/pq-stark-prover` at `35ee0d9`][prover-snapshot]. Each uses its own roster
+commitment and policy format.
+
+- [**Direct ERC-8569 verification**][direct-quorum] ([#57][pr-57]). `DirectLeanSphincsQuorumErc8569Verifier` calls
+  `LeanSphincs160Verifier` for each approval over `"CALSHR01" || actionDigest`. The count-mode threshold is 1–12, and
+  each approval includes the raw signature and a membership path in a 128-leaf Keccak-256 roster. The upstream
+  parity tests use the [pinned v0.1.0 verifier runtime][direct-parity].
+- [**Native L0 → L1a bridge**][quorum-bridge] ([#62][pr-62]). The Rust `lean-sphincs-quorum` bridge
+  (`SCHEME_ID = 0x02`) checks membership and thresholds against a weighted Poseidon2 roster, verifies raw signatures
+  or L0 proofs, and binds the ordered key and message pairs into L1a public inputs. Membership and weight checks
+  run in Rust.
+- [**Transparent C16 L2 verification**][l2-doc] ([#87][pr-87]). [`LeanSphincsL2Verifier`][l2-verifier]
+  verifies the recursive STARK proof, and [`LeanSphincsStarkErc8569Adapter`][l2-adapter] exposes ERC-8569
+  `verifyQuorum`. All keys in the public, Keccak-committed roster must sign the same 40-byte message. The policy
+  encodes the eight-byte message prefix and the exact signer count. Supply the expected roster root, action digest
+  and policy independently of the proof.
+
+### C16 L2 gas and size
+
+The [upstream Prague and Osaka measurements][l2-measurements] use one distinct EF signer and 15 repeat-last padding
+slots. The complete proof wire is **138,483 B**, including a 251 B header and a 138,232 B L2 proof.
+
+| Isolated call on either fork | Execution gas | ABI calldata | Calldata tokens | Modeled EIP-7623 transaction gas | Osaka gas headroom |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `verifyProof` | 7,746,992 | 138,660 B | 552,063 | 9,976,244 | 6,800,972 |
+| `verifyQuorum` | 7,813,482 | 138,660 B | 552,063 | 10,042,734 | 6,734,482 |
+
+Both calls exceed a 128 KiB transaction-pool limit before transaction framing. The modeled gas covers a direct
+transaction and excludes deployment and application dispatch.
+
+| Contract | Runtime on Prague and Osaka |
+| --- | ---: |
+| `LeanSphincsL2AirEval` | 17,564 B |
+| `LeanSphincsL2Verifier` | 13,756 B |
+| `LeanSphincsStarkErc8569Adapter` | 1,204 B |
+
+[prover-snapshot]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/README.md#multi-backend-pq-signatures--quorum-bridges
+[direct-quorum]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/DirectLeanSphincsQuorumErc8569Verifier.sol
+[direct-parity]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/direct-leansphincs/DirectLeanSphincsQuorum.t.sol#L322-L363
+[quorum-bridge]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/docs/leansphincs-stark-quorum.md
+[l2-doc]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/docs/leansphincs-stark-l2.md
+[l2-measurements]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/docs/leansphincs-stark-l2.md#prague-and-osaka
+[l2-verifier]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/leansphincs-stark-l2/LeanSphincsL2Verifier.sol
+[l2-adapter]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/leansphincs-stark-l2/LeanSphincsStarkErc8569Adapter.sol
+[pr-57]: https://github.com/glaux-eth/pq-stark-prover/pull/57
+[pr-62]: https://github.com/glaux-eth/pq-stark-prover/pull/62
+[pr-87]: https://github.com/glaux-eth/pq-stark-prover/pull/87
+
 ## Parameters
 
 | Parameter | Value |
