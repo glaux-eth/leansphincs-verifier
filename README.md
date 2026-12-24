@@ -103,7 +103,7 @@ commitment and policy format.
   (`SCHEME_ID = 0x02`) checks membership and thresholds against a weighted Poseidon2 roster, verifies raw signatures
   or L0 proofs, and binds the ordered key and message pairs into L1a public inputs. Membership and weight checks
   run in Rust.
-- [**Transparent C16 L2 verification**][l2-measurements] ([#87][pr-87]). [`LeanSphincsL2Verifier`][l2-verifier]
+- [**Transparent C16 L2 verification**][l2-doc] ([#87][pr-87]). [`LeanSphincsL2Verifier`][l2-verifier]
   verifies the recursive STARK proof, and [`LeanSphincsStarkErc8569Adapter`][l2-adapter] exposes ERC-8569
   `verifyQuorum`. All keys in the public, Keccak-committed roster must sign the same 40-byte message. The policy
   encodes the eight-byte message prefix and the exact signer count. Supply the expected roster root, action digest
@@ -130,8 +130,9 @@ transaction and excludes deployment and application dispatch.
 
 [prover-snapshot]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/README.md#multi-backend-pq-signatures--quorum-bridges
 [direct-quorum]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/DirectLeanSphincsQuorumErc8569Verifier.sol
-[direct-parity]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/direct-leansphincs/DirectLeanSphincsQuorum.t.sol#L322-L359
+[direct-parity]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/direct-leansphincs/DirectLeanSphincsQuorum.t.sol#L322-L363
 [quorum-bridge]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/docs/leansphincs-stark-quorum.md
+[l2-doc]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/docs/leansphincs-stark-l2.md
 [l2-measurements]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/docs/leansphincs-stark-l2.md#prague-and-osaka
 [l2-verifier]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/leansphincs-stark-l2/LeanSphincsL2Verifier.sol
 [l2-adapter]: https://github.com/glaux-eth/pq-stark-prover/blob/35ee0d9f0e6234b46837c1adef1130d34a2c48f3/quorum/examples/leansphincs-stark-l2/LeanSphincsStarkErc8569Adapter.sol
