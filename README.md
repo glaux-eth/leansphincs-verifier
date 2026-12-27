@@ -92,7 +92,7 @@ tag, does not verify. The contract has no entry point for other messages.
 
 ## Quorum companions
 
-These integrations live in [`glaux-eth/pq-stark-prover` at `v0.9.0`][prover-snapshot]. Each uses its own roster
+These integrations live in [`glaux-eth/pq-stark-prover` at `v1.2.0`][prover-snapshot]. Each uses its own roster
 commitment and policy format.
 
 - [**Direct ERC-8569 verification**][direct-quorum] ([#57][pr-57]). `DirectLeanSphincsQuorumErc8569Verifier` calls
@@ -111,7 +111,8 @@ commitment and policy format.
 
 ### C16 L2 gas and size
 
-The [upstream Prague and Osaka measurements][l2-measurements] use one distinct EF signer and 15 repeat-last padding
+The figures in this section are historical results reported at `v0.9.0`. The
+[upstream Prague and Osaka measurements][l2-measurements] use one distinct EF signer and 15 repeat-last padding
 slots. The complete proof wire is **138,483 B**, including a 251 B header and a 138,232 B L2 proof.
 
 | Isolated call on either fork | Execution gas | ABI calldata | Calldata tokens | Modeled EIP-7623 transaction gas | Osaka gas headroom |
@@ -128,14 +129,14 @@ transaction and excludes deployment and application dispatch.
 | `LeanSphincsL2Verifier` | 13,756 B |
 | `LeanSphincsStarkErc8569Adapter` | 1,204 B |
 
-[prover-snapshot]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/README.md#multi-backend-pq-signatures--quorum-bridges
-[direct-quorum]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/examples/DirectLeanSphincsQuorumErc8569Verifier.sol
-[direct-parity]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/examples/direct-leansphincs/DirectLeanSphincsQuorum.t.sol#L322-L363
-[quorum-bridge]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/docs/leansphincs-stark-quorum.md
-[l2-doc]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/docs/leansphincs-stark-l2.md
+[prover-snapshot]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/README.md#six-scheme-comparison-v120
+[direct-quorum]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/DirectLeanSphincsQuorumErc8569Verifier.sol
+[direct-parity]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/direct-leansphincs/DirectLeanSphincsQuorum.t.sol#L322-L363
+[quorum-bridge]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/docs/leansphincs-stark-quorum.md
+[l2-doc]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/docs/leansphincs-stark-l2.md
 [l2-measurements]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/docs/leansphincs-stark-l2.md#prague-and-osaka
-[l2-verifier]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/examples/leansphincs-stark-l2/LeanSphincsL2Verifier.sol
-[l2-adapter]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/examples/leansphincs-stark-l2/LeanSphincsStarkErc8569Adapter.sol
+[l2-verifier]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/leansphincs-stark-l2/LeanSphincsL2Verifier.sol
+[l2-adapter]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/leansphincs-stark-l2/LeanSphincsStarkErc8569Adapter.sol
 [pr-57]: https://github.com/glaux-eth/pq-stark-prover/pull/57
 [pr-62]: https://github.com/glaux-eth/pq-stark-prover/pull/62
 [pr-87]: https://github.com/glaux-eth/pq-stark-prover/pull/87
@@ -177,8 +178,9 @@ WOTS+C replaces the WOTS+ checksum chains with a 4-byte counter and a fixed digi
 Build settings: `solc 0.8.28`, `via_ir = false`, optimizer with 10,000 runs, `bytecode_hash = "none"`, no CBOR
 metadata. A transaction also pays for its calldata and base cost.
 
-`solc 0.8.28` has no Osaka target, so Foundry compiles both configurations for Prague. The Osaka configuration runs the
-tests under Osaka execution rules.
+`foundry.toml` sets `evm_version = "prague"`, and `foundry.osaka.toml` sets `evm_version = "osaka"`. `solc 0.8.28` has
+no Osaka target, so Foundry still compiles both configurations for Prague. The tests select their execution rules
+separately: Osaka when `FOUNDRY_CONFIG` names `foundry.osaka.toml`, and Prague otherwise.
 
 ## Reproduce
 
