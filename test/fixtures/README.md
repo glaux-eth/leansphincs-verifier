@@ -10,7 +10,7 @@ This directory holds `upstream_leansphincs_kat.json`, the upstream known-answer 
 | File | `test/fixtures/upstream_leansphincs_kat.json` |
 | Size | 13,818 B |
 | SHA-256 | `28788d71f21cba903b4c9f8a62a825f6d006467b18de4bda9c72be79e4a06135` |
-| Reference specification | `evm/sphincs.py` in [`ethereum/lean-sphincs`](https://github.com/ethereum/lean-sphincs) at commit `b8baf1b` |
+| Reference specification | `evm/sphincs.py` in [`ethereum/lean-sphincs-specs`](https://github.com/ethereum/lean-sphincs-specs) at commit `b8baf1b` |
 | Parameter profile | `leanSPHINCS-160` `STANDARD` (`n = 20`, `h = 30`, `d = 3` [5, 5, 20], `k = 17`, `a = 10`, `w = 16`, 40 WOTS+C chains, digit sum `375`, `2^10` kept top-tree leaves with surrogate subtrees) |
 | Context string | `0x0012 \|\| "leanSPHINCS:160-v1"` |
 | Signed message | `"CALSHR01" \|\| digest` (40 B, with 8-byte ASCII domain separator `"CALSHR01"`) |
@@ -57,7 +57,7 @@ fixture. Bits `5..19` in both `0` and `1` states are exercised separately in `te
    FOUNDRY_CONFIG=foundry.osaka.toml forge test --isolate --match-test testDifferentialUpstreamKat
    ```
 
-3. Cross-check or regenerate against upstream [`ethereum/lean-sphincs`](https://github.com/ethereum/lean-sphincs):
+3. Cross-check or regenerate against upstream [`ethereum/lean-sphincs-specs`](https://github.com/ethereum/lean-sphincs-specs):
    check out commit `b8baf1b`, load `evm/sphincs.py` under the `STANDARD` profile with context
    `b"leanSPHINCS:160-v1"`, and verify `(pk, b"CALSHR01" + digest, sig)` — or derive the keypair from
    `seed = bytes([0x5a]) * 32` and sign `b"CALSHR01" + bytes([0xc3]) * 32`.
