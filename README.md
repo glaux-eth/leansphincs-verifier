@@ -1,24 +1,24 @@
 # leanSPHINCS-160 verifier
 
-`LeanSphincs160Verifier` verifies `leanSPHINCS-160` signatures on Ethereum. leanSPHINCS is a stateless hash-based
-signature scheme. Verification uses only Keccak-256.
+Prototype wallet or quorum approvals on Ethereum using the EVM's built-in Keccak-256. The standalone Solidity verifier
+used 93,140 execution gas for the measured `leanSPHINCS-160` fixture. Each signature is 6,772 bytes, and transaction and
+calldata charges are additional.
 
-- Written in Solidity and Yul, with no dependencies
-- About 93.1k execution gas for a valid signature, excluding calldata and the base transaction cost
-- Stateless: no storage, no external calls, no owner, no upgrade path
-- The same runtime bytecode from the Prague and Osaka configurations
+`LeanSphincs160Verifier` implements the stateless hash-based `leanSPHINCS-160` scheme in Solidity and Yul with no
+dependencies. The contract holds no storage, makes no external calls, has no owner or upgrade path, and produces the
+same runtime bytecode from the Prague and Osaka configurations.
 
 > [!WARNING]
 > **Unaudited. Testnets and local tests only. Not a NIST FIPS 205 parameter set.**
 >
 > For a FIPS 205 parameter set, see [`glaux-eth/slh-dsa-verifier`](https://github.com/glaux-eth/slh-dsa-verifier),
 > which implements `SLH-DSA-SHA2-128s`. The two schemes use different hash functions, parameters, keys and
-> signature formats. Neither verifier accepts signatures made for the other.
+> signature formats.
 
 ## Quickstart
 
 ```sh
-forge install glaux-eth/leansphincs-verifier
+forge install glaux-eth/leansphincs-verifier@v0.1.0
 ```
 
 Add this line to `remappings.txt`:
@@ -27,7 +27,8 @@ Add this line to `remappings.txt`:
 leansphincs-verifier/=lib/leansphincs-verifier/src/
 ```
 
-Call a deployed verifier through its interface:
+Deploy `LeanSphincs160Verifier` on a test chain, pass its address to `Example`, and follow the
+[Signed message](#signed-message) section when preparing the signature:
 
 ```solidity
 // SPDX-License-Identifier: MIT
@@ -65,9 +66,7 @@ function verify(bytes calldata pk, bytes32 digest, bytes calldata proof) externa
 
 This is the only entry point. The implementation declares it `pure`.
 
-- A valid signature returns `true`.
-- A wrong key length, a wrong signature length or an invalid signature returns `false`.
-- Calldata that is not a valid ABI encoding reverts.
+Invalid signatures and incorrect key or signature lengths return `false`. Malformed ABI encoding reverts.
 
 ### Signed message
 
@@ -92,54 +91,31 @@ tag, does not verify. The contract has no entry point for other messages.
 
 ## Quorum companions
 
-These integrations live in [`glaux-eth/pq-stark-prover` at `v1.2.0`][prover-snapshot]. Each uses its own roster
+[`glaux-eth/pq-stark-prover` (`v1.2.0`)][prover-snapshot] provides three quorum integrations, each with its own roster
 commitment and policy format.
 
-- [**Direct ERC-8569 verification**][direct-quorum] ([#57][pr-57]). `DirectLeanSphincsQuorumErc8569Verifier` calls
-  `LeanSphincs160Verifier` for each approval over `"CALSHR01" || actionDigest`. The count-mode threshold is 1–12, and
-  each approval includes the raw signature and a membership path in a 128-leaf Keccak-256 roster. The upstream
-  parity tests use the [pinned v0.1.0 verifier runtime][direct-parity].
-- [**Native L0 → L1a bridge**][quorum-bridge] ([#62][pr-62]). The Rust `lean-sphincs-quorum` bridge
-  (`SCHEME_ID = 0x02`) checks membership and thresholds against a weighted Poseidon2 roster, verifies raw signatures
-  or L0 proofs, and binds the ordered key and message pairs into L1a public inputs. Membership and weight checks
-  run in Rust.
-- [**Transparent C16 L2 verification**][l2-doc] ([#87][pr-87]). [`LeanSphincsL2Verifier`][l2-verifier]
-  verifies the recursive STARK proof, and [`LeanSphincsStarkErc8569Adapter`][l2-adapter] exposes ERC-8569
-  `verifyQuorum`. All keys in the public, Keccak-committed roster must sign the same 40-byte message. The policy
-  encodes the eight-byte message prefix and the exact signer count. Supply the expected roster root, action digest
-  and policy independently of the proof.
+- [**Direct ERC-8569 verification**][direct-quorum]: `DirectLeanSphincsQuorumErc8569Verifier` calls
+  `LeanSphincs160Verifier` for 1–12 approvals over `"CALSHR01" || actionDigest` against a 128-leaf Keccak-256 roster,
+  with upstream parity tests pinned to the [`v0.1.0` verifier runtime][direct-parity].
+- [**Native L0 → L1a bridge**][quorum-bridge]: The Rust `lean-sphincs-quorum` bridge (`SCHEME_ID = 0x02`) checks
+  membership and thresholds against a weighted Poseidon2 roster in Rust, verifies raw signatures or L0 proofs, and
+  binds ordered key-message pairs into L1a public inputs.
+- [**Unanimous proof verification**][l2-doc]: [`LeanSphincsL2Verifier`][l2-verifier] and
+  [`LeanSphincsStarkErc8569Adapter`][l2-adapter] verify a recursive STARK proof that every key in a Keccak-committed
+  roster signed the same 40-byte message under an independently supplied roster root, action digest, and policy.
 
-### C16 L2 gas and size
-
-The figures in this section are historical results reported at `v0.9.0`. The
-[upstream Prague and Osaka measurements][l2-measurements] use one distinct EF signer and 15 repeat-last padding
-slots. The complete proof wire is **138,483 B**, including a 251 B header and a 138,232 B L2 proof.
-
-| Isolated call on either fork | Execution gas | ABI calldata | Calldata tokens | Modeled EIP-7623 transaction gas | Osaka gas headroom |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `verifyProof` | 7,746,992 | 138,660 B | 552,063 | 9,976,244 | 6,800,972 |
-| `verifyQuorum` | 7,813,482 | 138,660 B | 552,063 | 10,042,734 | 6,734,482 |
-
-Both calls exceed a 128 KiB transaction-pool limit before transaction framing. The modeled gas covers a direct
-transaction and excludes deployment and application dispatch.
-
-| Contract | Runtime on Prague and Osaka |
-| --- | ---: |
-| `LeanSphincsL2AirEval` | 17,564 B |
-| `LeanSphincsL2Verifier` | 13,756 B |
-| `LeanSphincsStarkErc8569Adapter` | 1,204 B |
+The measured 16-slot proof uses 138,483 bytes before ABI framing and exceeds Geth's default 128 KiB transaction-pool
+limit. Full gas, calldata, and runtime tables originally measured at `v0.9.0` are documented in the
+[`v1.2.0` Prague and Osaka measurements][l2-measurements].
 
 [prover-snapshot]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/README.md#six-scheme-comparison-v120
 [direct-quorum]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/DirectLeanSphincsQuorumErc8569Verifier.sol
 [direct-parity]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/direct-leansphincs/DirectLeanSphincsQuorum.t.sol#L322-L363
 [quorum-bridge]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/docs/leansphincs-stark-quorum.md
 [l2-doc]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/docs/leansphincs-stark-l2.md
-[l2-measurements]: https://github.com/glaux-eth/pq-stark-prover/blob/v0.9.0/quorum/docs/leansphincs-stark-l2.md#prague-and-osaka
+[l2-measurements]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/docs/leansphincs-stark-l2.md#prague-and-osaka
 [l2-verifier]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/leansphincs-stark-l2/LeanSphincsL2Verifier.sol
 [l2-adapter]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/leansphincs-stark-l2/LeanSphincsStarkErc8569Adapter.sol
-[pr-57]: https://github.com/glaux-eth/pq-stark-prover/pull/57
-[pr-62]: https://github.com/glaux-eth/pq-stark-prover/pull/62
-[pr-87]: https://github.com/glaux-eth/pq-stark-prover/pull/87
 
 ## Parameters
 
@@ -217,8 +193,9 @@ or `CLZ` opcodes.
 
 ## Specification
 
-The verifier follows `evm/sphincs.py` in [`ethereum/lean-sphincs`](https://github.com/ethereum/lean-sphincs) at commit
-`b8baf1b`, for the 40-byte message described above. See [NOTICE](NOTICE) for credits.
+The verifier follows
+[`evm/sphincs.py` in `ethereum/lean-sphincs-specs`](https://github.com/ethereum/lean-sphincs-specs/blob/b8baf1b/evm/sphincs.py)
+at commit `b8baf1b`, for the 40-byte message described above. See [NOTICE](NOTICE) for credits.
 
 ## Security
 
