@@ -4,15 +4,16 @@ pragma solidity =0.8.28;
 /// @notice TEST ONLY. Produces leanSPHINCS-160 signatures that a conforming verifier accepts, so tests can
 /// sign any digest with fresh keys. Never use it for real keys.
 /// @dev Upstream's STANDARD profile keeps 2^10 leaves of the top tree and replaces the other subtrees by
-/// surrogate nodes. This signer does the same with 2^5 leaves. It derives secrets with Keccak-256 instead
-/// of SHAKE256. It also uses arbitrary siblings in FORS and in the two lower layers, whose roots are only
-/// signed, never committed in advance. A key is therefore insecure and differs from the upstream key of
-/// the same seed, but its signatures satisfy every verification equation.
+/// surrogate nodes. This signer does the same with an aligned 2^5-leaf window starting at `baseLeaf`. It
+/// derives secrets with Keccak-256 instead of SHAKE256. It also uses arbitrary siblings in FORS and in the
+/// two lower layers, whose roots are only signed, never committed in advance. A key is therefore insecure and
+/// differs from the upstream key of the same seed, but its signatures satisfy every verification equation.
 library LeanSphincsTestSigner {
     struct Key {
         bytes32 secret;
         bytes20 p;
         bytes20 root;
+        uint256 baseLeaf;
         bytes32[] leaves;
     }
 
@@ -20,15 +21,21 @@ library LeanSphincsTestSigner {
     // Layer 2, tree 0, node type 2.
     uint256 private constant TOP_TREE = (2 << 168) | (2 << 96);
 
-    function keygen(bytes32 secret, bytes20 p) internal pure returns (Key memory key) {
+    function keygen(bytes32 secret, bytes20 p) internal pure returns (Key memory) {
+        return keygen(secret, p, 0);
+    }
+
+    function keygen(bytes32 secret, bytes20 p, uint256 baseLeaf) internal pure returns (Key memory key) {
+        require((baseLeaf & (KEPT_LEAVES - 1)) == 0 && baseLeaf < (1 << 20), "baseLeaf");
         key.secret = secret;
         key.p = p;
+        key.baseLeaf = baseLeaf;
         key.leaves = new bytes32[](KEPT_LEAVES);
         for (uint256 i; i < KEPT_LEAVES; ++i) {
-            (, bytes20 leaf) = _wots(secret, p, (uint256(2) << 168) | (i << 64), 0);
+            (, bytes20 leaf) = _wots(secret, p, (uint256(2) << 168) | ((baseLeaf + i) << 64), 0);
             key.leaves[i] = leaf;
         }
-        key.root = _climb(p, TOP_TREE, 0, bytes20(key.leaves[0]), _topPath(key, 0), 0, 20);
+        key.root = _climb(p, TOP_TREE, baseLeaf, bytes20(key.leaves[0]), _topPath(key, baseLeaf), 0, 20);
     }
 
     /// @notice Signs "CALSHR01" || digest.
@@ -81,11 +88,12 @@ library LeanSphincsTestSigner {
         }
     }
 
-    /// @dev Searches for a randomizer that selects one of the kept top leaves, about 2^15 tries.
+    /// @dev Searches for a randomizer whose top-tree leaf lies in [baseLeaf, baseLeaf + 31], about 2^15 tries.
     function _randomizer(Key memory key, bytes32 digest) private pure returns (bytes20 randomizer, uint256 d) {
         bytes memory message =
             abi.encodePacked(bytes20(0), key.p, key.root, hex"0012", "leanSPHINCS:160-v1", "CALSHR01", digest);
         require(message.length == 120, "message");
+        uint256 window = key.baseLeaf >> 5;
         uint256 r;
         assembly ("memory-safe") {
             let ptr := add(message, 32)
@@ -93,7 +101,8 @@ library LeanSphincsTestSigner {
             for { r := 1 } 1 { r := add(r, 1) } {
                 mstore(ptr, or(low, shl(96, r)))
                 d := keccak256(ptr, 120)
-                if lt(and(shr(48, d), 0x1ffffff), 1024) { break }
+                // index >> 10 is (d >> 53) & 0xfffff, so its high 15 window bits are (d >> 58) & 0x7fff.
+                if eq(and(shr(58, d), 0x7fff), window) { break }
             }
         }
         randomizer = bytes20(uint160(r));
@@ -170,15 +179,18 @@ library LeanSphincsTestSigner {
     }
 
     function _topPath(Key memory key, uint256 leaf) private pure returns (bytes memory path) {
+        require(leaf >= key.baseLeaf && leaf < key.baseLeaf + KEPT_LEAVES, "leaf");
+        uint256 local = leaf - key.baseLeaf;
         bytes32[] memory level = new bytes32[](KEPT_LEAVES);
         for (uint256 i; i < KEPT_LEAVES; ++i) {
             level[i] = key.leaves[i];
         }
         for (uint256 z; z < 5; ++z) {
-            path = bytes.concat(path, bytes20(level[(leaf >> z) ^ 1]));
+            path = bytes.concat(path, bytes20(level[(local >> z) ^ 1]));
+            uint256 baseNode = key.baseLeaf >> (z + 1);
             for (uint256 i; i < (16 >> z); ++i) {
                 bytes memory children = abi.encodePacked(bytes20(level[2 * i]), bytes20(level[2 * i + 1]));
-                level[i] = _hash(key.p, TOP_TREE | ((z + 1) << 32) | i, children);
+                level[i] = _hash(key.p, TOP_TREE | ((z + 1) << 32) | (baseNode + i), children);
             }
         }
         for (uint256 z = 5; z < 20; ++z) {
