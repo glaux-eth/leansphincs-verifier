@@ -46,6 +46,19 @@ contract LeanSphincs160DifferentialTest is ForkTest {
         return LeanSphincsTestSigner.keygen(keccak256(abi.encode("differential", i)), bytes20(uint160(i + 1)));
     }
 
+    function _topLeaf(LeanSphincsTestSigner.Key memory key, bytes32 digest, bytes memory sig)
+        private
+        pure
+        returns (uint256)
+    {
+        bytes20 r;
+        assembly ("memory-safe") {
+            r := shl(96, shr(96, mload(add(sig, 32))))
+        }
+        uint256 d = LeanSphincs160.messageDigest(key.p, key.root, r, digest);
+        return LeanSphincs160.hypertreeIndex(d) >> 10;
+    }
+
     // ---------------------------------------------------------------- against the previous verifier
 
     function testDifferentialUpstreamKat() public fork {
@@ -104,6 +117,67 @@ contract LeanSphincs160DifferentialTest is ForkTest {
             require(!_compare(pk, digest, sig), "tampered signature");
             previous = pk;
         }
+    }
+
+    /// Alternating high top-tree windows cover every bit 5..19 of the 20-bit top-tree leaf in both 0 and 1 states.
+    function testDifferentialHighHypertreeIndices() public fork {
+        uint256 mask5to19 = 0xFFFE0;
+        uint256[2] memory windows = [uint256(0xAAAA0), uint256(0x55540)];
+        uint256 seenOnes;
+        uint256 seenZeros;
+        for (uint256 w; w < windows.length; ++w) {
+            uint256 baseLeaf = windows[w];
+            LeanSphincsTestSigner.Key memory key = LeanSphincsTestSigner.keygen(
+                keccak256(abi.encode("high-hypertree", baseLeaf)), bytes20(uint160(baseLeaf + 1)), baseLeaf
+            );
+            bytes memory pk = abi.encodePacked(key.p, key.root);
+            bytes32 digest = keccak256(abi.encode("high-hypertree-digest", baseLeaf));
+            bytes memory sig = LeanSphincsTestSigner.sign(key, digest);
+
+            uint256 topLeaf = _topLeaf(key, digest, sig);
+            require((topLeaf & ~uint256(31)) == baseLeaf, "top leaf window");
+            seenOnes |= topLeaf;
+            seenZeros |= ~topLeaf;
+
+            require(_compare(pk, digest, sig), "high index rejected");
+            require(!_compare(pk, digest ^ bytes32(uint256(1)), sig), "tampered digest");
+
+            pk[0] ^= 0x01;
+            require(!_compare(pk, digest, sig), "tampered seed");
+            pk[0] ^= 0x01;
+            pk[39] ^= 0x01;
+            require(!_compare(pk, digest, sig), "tampered root");
+            pk[39] ^= 0x01;
+
+            // Tamper every sibling in the 20-level top-tree authentication path.
+            for (uint256 z; z < 20; ++z) {
+                uint256 offset = 6372 + 20 * z;
+                sig[offset] ^= 0x80;
+                require(!_compare(pk, digest, sig), "tampered top path");
+                sig[offset] ^= 0x80;
+            }
+            require(_compare(pk, digest, sig), "restored high index");
+        }
+        require((seenOnes & mask5to19) == mask5to19 && (seenZeros & mask5to19) == mask5to19, "bit 5..19 coverage");
+    }
+
+    /// Fuzzes aligned 32-leaf windows across the full 20-bit top-tree leaf index space [0, 2^20).
+    function testFuzzDifferentialHypertreeIndex(uint16 rawWindow, bytes32 digest) public fork {
+        uint256 baseLeaf = (uint256(rawWindow) & 0x7fff) << 5;
+        LeanSphincsTestSigner.Key memory key = LeanSphincsTestSigner.keygen(
+            keccak256(abi.encode("fuzz-hypertree", baseLeaf, digest)), bytes20(uint160(baseLeaf + 1)), baseLeaf
+        );
+        bytes memory pk = abi.encodePacked(key.p, key.root);
+        bytes memory sig = LeanSphincsTestSigner.sign(key, digest);
+
+        uint256 topLeaf = _topLeaf(key, digest, sig);
+        require((topLeaf & ~uint256(31)) == baseLeaf, "top leaf window");
+        require(_compare(pk, digest, sig), "high index rejected");
+        require(!_compare(pk, digest ^ bytes32(uint256(1)), sig), "tampered digest");
+
+        uint256 pathOffset = 6372 + 20 * (5 + ((baseLeaf >> 5) % 15));
+        sig[pathOffset] ^= 0x01;
+        require(!_compare(pk, digest, sig), "tampered top path");
     }
 
     /// The signer completes every chain and path, so a sum of 374 or 376 fails the digit-sum check alone.
