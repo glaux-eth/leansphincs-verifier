@@ -1,19 +1,11 @@
 # leanSPHINCS-160 verifier
 
-Prototype wallet or quorum approvals on Ethereum using the EVM's built-in Keccak-256. The standalone Solidity verifier
-used 93,140 execution gas for the measured `leanSPHINCS-160` fixture. Each signature is 6,772 bytes, and transaction and
-calldata charges are additional.
+A standalone EVM verifier for `leanSPHINCS-160`, a stateless hash-based signature scheme, written in Solidity and Yul.
+It uses the EVM's built-in Keccak-256 and took 93,140 execution gas to verify the measured fixture. Each signature is
+6,772 bytes. Transaction and calldata charges are additional.
 
-`LeanSphincs160Verifier` implements the stateless hash-based `leanSPHINCS-160` scheme in Solidity and Yul with no
-dependencies. The contract holds no storage, makes no external calls, has no owner or upgrade path, and produces the
-same runtime bytecode from the Prague and Osaka configurations.
-
-> [!WARNING]
-> **Unaudited. Testnets and local tests only. Not a NIST FIPS 205 parameter set.**
->
-> For a FIPS 205 parameter set, see [`glaux-eth/slh-dsa-verifier`](https://github.com/glaux-eth/slh-dsa-verifier),
-> which implements `SLH-DSA-SHA2-128s`. The two schemes use different hash functions, parameters, keys and
-> signature formats.
+`LeanSphincs160Verifier` has no dependencies, storage, external calls, owner or upgrade path. The Prague and Osaka
+configurations produce identical runtime bytecode.
 
 ## Quickstart
 
@@ -27,8 +19,8 @@ Add this line to `remappings.txt`:
 leansphincs-verifier/=lib/leansphincs-verifier/src/
 ```
 
-Deploy `LeanSphincs160Verifier` on a test chain, pass its address to `Example`, and follow the
-[Signed message](#signed-message) section when preparing the signature:
+Deploy `LeanSphincs160Verifier`, pass its address to `Example`, and prepare signatures as described in
+[Signed message](#signed-message):
 
 ```solidity
 // SPDX-License-Identifier: MIT
@@ -49,8 +41,8 @@ contract Example {
 }
 ```
 
-The sources require exactly `solc 0.8.28`. A project on another compiler version can declare its own copy of the
-interface and call a verifier deployed from this repository.
+The sources require exactly `solc 0.8.28`. Projects on another compiler version can declare their own copy of the
+interface and call a deployed verifier.
 
 ## ABI
 
@@ -64,9 +56,8 @@ function verify(bytes calldata pk, bytes32 digest, bytes calldata proof) externa
 | `digest` | 32 B | Application digest |
 | `proof` | 6,772 B | Signature |
 
-This is the only entry point. The implementation declares it `pure`.
-
-Invalid signatures and incorrect key or signature lengths return `false`. Malformed ABI encoding reverts.
+This is the only entry point, and the implementation declares it `pure`. Invalid signatures and incorrect key or
+signature lengths return `false`. Malformed ABI encoding reverts.
 
 ### Signed message
 
@@ -82,8 +73,8 @@ tag, does not verify. The contract has no entry point for other messages.
 
 ### Integration notes
 
-- The verifier knows nothing about the caller. Bind the chain ID, contract address, nonce and any deadline into
-  `digest`, or signatures can be replayed.
+- Bind the chain ID, application contract address, nonce and any deadline into `digest`. The application must reject
+  reused nonces and enforce any deadline.
 - The function has the same selector as ERC-7913 `verify(bytes,bytes32,bytes)`, but it returns a Boolean, not the
   ERC-7913 magic value. Do not register this contract as an ERC-7913 verifier.
 - Do not use a signature or its calldata as a unique identifier. A signer can produce several valid signatures for one
@@ -104,9 +95,9 @@ commitment and policy format.
   [`LeanSphincsStarkErc8569Adapter`][l2-adapter] verify a recursive STARK proof that every key in a Keccak-committed
   roster signed the same 40-byte message under an independently supplied roster root, action digest, and policy.
 
-The measured 16-slot proof uses 138,483 bytes before ABI framing and exceeds Geth's default 128 KiB transaction-pool
-limit. Full gas, calldata, and runtime tables originally measured at `v0.9.0` are documented in the
-[`v1.2.0` Prague and Osaka measurements][l2-measurements].
+For unanimous proof verification, the measured 16-slot proof is 138,483 bytes before ABI framing, which exceeds Geth's
+default 128 KiB transaction-pool limit. The [`v1.2.0` Prague and Osaka measurements][l2-measurements] give the full gas,
+calldata and runtime tables, originally measured at `v0.9.0`.
 
 [prover-snapshot]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/README.md#six-scheme-comparison-v120
 [direct-quorum]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/DirectLeanSphincsQuorumErc8569Verifier.sol
@@ -118,6 +109,10 @@ limit. Full gas, calldata, and runtime tables originally measured at `v0.9.0` ar
 [l2-adapter]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/leansphincs-stark-l2/LeanSphincsStarkErc8569Adapter.sol
 
 ## Parameters
+
+`leanSPHINCS-160` is not a NIST FIPS 205 parameter set. For one, see
+[`glaux-eth/slh-dsa-verifier`](https://github.com/glaux-eth/slh-dsa-verifier), which implements `SLH-DSA-SHA2-128s`.
+The two schemes use different hash functions, parameters, keys and signature formats.
 
 | Parameter | Value |
 | --- | --- |
@@ -197,9 +192,10 @@ The verifier follows
 [`evm/sphincs.py` in `ethereum/lean-sphincs-specs`](https://github.com/ethereum/lean-sphincs-specs/blob/b8baf1b/evm/sphincs.py)
 at commit `b8baf1b`, for the 40-byte message described above. See [NOTICE](NOTICE) for credits.
 
-## Security
+## Status and security
 
-Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
+The code is unaudited and intended for testnets and local tests. Report vulnerabilities privately, as described in
+[SECURITY.md](SECURITY.md).
 
 ## License
 
