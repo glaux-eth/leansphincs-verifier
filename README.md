@@ -73,8 +73,8 @@ tag, does not verify. The contract has no entry point for other messages.
 
 ### Integration notes
 
-- The verifier knows nothing about the caller. To prevent replay, bind the chain ID, contract address, nonce and any
-  deadline into `digest`.
+- Bind the chain ID, application contract address, nonce and any deadline into `digest`. The application must reject
+  reused nonces and enforce any deadline.
 - The function has the same selector as ERC-7913 `verify(bytes,bytes32,bytes)`, but it returns a Boolean, not the
   ERC-7913 magic value. Do not register this contract as an ERC-7913 verifier.
 - Do not use a signature or its calldata as a unique identifier. A signer can produce several valid signatures for one
