@@ -82,7 +82,7 @@ tag, does not verify. The contract has no entry point for other messages.
 
 ## Quorum companions
 
-[`glaux-eth/pq-stark-prover` (`v1.2.0`)][prover-snapshot] provides three quorum integrations, each with its own roster
+[`glaux-eth/pq-stark-prover` (`v2.0.0`)][prover-snapshot] provides three quorum integrations, each with its own roster
 commitment and policy format.
 
 - [**Direct ERC-8569 verification**][direct-quorum]: `DirectLeanSphincsQuorumErc8569Verifier` calls
@@ -96,17 +96,17 @@ commitment and policy format.
   roster signed the same 40-byte message under an independently supplied roster root, action digest, and policy.
 
 For unanimous proof verification, the measured 16-slot proof is 138,483 bytes before ABI framing, which exceeds Geth's
-default 128 KiB transaction-pool limit. The [`v1.2.0` Prague and Osaka measurements][l2-measurements] give the full gas,
+default 128 KiB transaction-pool limit. The [`v2.0.0` Prague and Osaka measurements][l2-measurements] give the full gas,
 calldata and runtime tables, originally measured at `v0.9.0`.
 
-[prover-snapshot]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/README.md#six-scheme-comparison-v120
-[direct-quorum]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/DirectLeanSphincsQuorumErc8569Verifier.sol
-[direct-parity]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/direct-leansphincs/DirectLeanSphincsQuorum.t.sol#L322-L363
-[quorum-bridge]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/docs/leansphincs-stark-quorum.md
-[l2-doc]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/docs/leansphincs-stark-l2.md
-[l2-measurements]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/docs/leansphincs-stark-l2.md#prague-and-osaka
-[l2-verifier]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/leansphincs-stark-l2/LeanSphincsL2Verifier.sol
-[l2-adapter]: https://github.com/glaux-eth/pq-stark-prover/blob/v1.2.0/quorum/examples/leansphincs-stark-l2/LeanSphincsStarkErc8569Adapter.sol
+[prover-snapshot]: https://github.com/glaux-eth/pq-stark-prover/blob/v2.0.0/README.md#five-scheme-comparison-v200
+[direct-quorum]: https://github.com/glaux-eth/pq-stark-prover/blob/v2.0.0/quorum/examples/DirectLeanSphincsQuorumErc8569Verifier.sol
+[direct-parity]: https://github.com/glaux-eth/pq-stark-prover/blob/v2.0.0/quorum/examples/direct-leansphincs/DirectLeanSphincsQuorum.t.sol#L322-L363
+[quorum-bridge]: https://github.com/glaux-eth/pq-stark-prover/blob/v2.0.0/quorum/docs/leansphincs-stark-quorum.md
+[l2-doc]: https://github.com/glaux-eth/pq-stark-prover/blob/v2.0.0/quorum/docs/leansphincs-stark-l2.md
+[l2-measurements]: https://github.com/glaux-eth/pq-stark-prover/blob/v2.0.0/quorum/docs/leansphincs-stark-l2.md#prague-and-osaka
+[l2-verifier]: https://github.com/glaux-eth/pq-stark-prover/blob/v2.0.0/quorum/examples/leansphincs-stark-l2/LeanSphincsL2Verifier.sol
+[l2-adapter]: https://github.com/glaux-eth/pq-stark-prover/blob/v2.0.0/quorum/examples/leansphincs-stark-l2/LeanSphincsStarkErc8569Adapter.sol
 
 ## Parameters
 
